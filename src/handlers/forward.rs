@@ -97,7 +97,7 @@ async fn receive_text(
             msg.from.as_ref().unwrap().full_name(),
             msg.from.as_ref().unwrap().id.0,
             msg.from.as_ref().unwrap().username.as_deref().unwrap_or("недоступно"),
-            forward_to_user.number
+            user.number
         )
     };
 

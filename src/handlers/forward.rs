@@ -80,31 +80,24 @@ async fn receive_text(
     
     let forward_to_user_chat_id = ChatId(forward_to_user.id);
 
-    let Ok(forwarded_message_id) = bot.copy_message(forward_to_user_chat_id, msg.chat.id, msg.id).await else {
-        bot.send_message(msg.chat.id, "Не удалось отправить ваше сообщение пользователю").await?;
-        return Ok(())
-    };
-
     let keyboard = InlineKeyboardMarkup::new(vec![
         vec![InlineKeyboardButton::callback("🔁 Ответить", format!("forward/{}", user.message_id))],
     ]);
 
-    let notification_text = if !forward_to_user.is_admin {
-        "📨 Получено новое сообщение".to_string()
-    } else {
-        format!(
-            "📨 Получено новое сообщение\n\nИмя: {} Айди: {}  Юзернейм: {}  Номер: {}",
+    let Ok(forwarded_message_id) = bot.copy_message(forward_to_user_chat_id, msg.chat.id, msg.id).reply_markup(keyboard).await else {
+        bot.send_message(msg.chat.id, "Не удалось отправить ваше сообщение пользователю").await?;
+        return Ok(())
+    };
+
+    if forward_to_user.is_admin {
+        bot.send_message(forward_to_user_chat_id, format!(
+            "📨 Получено новое сообщение\n\nИмя: {} Айди: {}  Юзернейм: @{}  Номер: {}",
             msg.from.as_ref().unwrap().full_name(),
             msg.from.as_ref().unwrap().id.0,
             msg.from.as_ref().unwrap().username.as_deref().unwrap_or("недоступно"),
             user.number
-        )
-    };
-
-    let Ok(_) = bot.send_message(forward_to_user_chat_id, notification_text).reply_to(forwarded_message_id).reply_markup(keyboard).await else {
-        bot.send_message(msg.chat.id, "Не удалось отправить ваше сообщение пользователю").await?;
-        return Ok(())
-    };
+        )).reply_to(forwarded_message_id).await?;
+    }
 
     let keyboard = InlineKeyboardMarkup::new(vec![
         vec![InlineKeyboardButton::callback("🔁 Отправить ещё", format!("forward/{}", forward_to_user.message_id))],
